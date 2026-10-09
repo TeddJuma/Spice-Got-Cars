@@ -111,8 +111,8 @@ function CarDetailPage() {
 
   const contactPhone = car.agentPhone || PHONE_TEL;
 
-  const backTo = isAuction ? "/auction/" : "/inventory";
-  const backLabel = isAuction ? "Back to auction" : "Back to inventory";
+  const backTo = car.isAuction ? "/auction/" : "/inventory";
+  const backLabel = car.isAuction ? "Back to auction" : "Back to inventory";
 
   const handleInquirySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -136,7 +136,7 @@ function CarDetailPage() {
   };
 
   useEffect(() => {
-    if (!car || !isAuction || !car.auctionWindows || car.auctionWindows.length === 0) {
+    if (!car || !car.isAuction || !car.auctionWindows || car.auctionWindows.length === 0) {
       setTimeLeft("");
       return;
     }
@@ -166,10 +166,14 @@ function CarDetailPage() {
     };
     tick();
     const interval = setInterval(tick, 1000);
-    ;
-  }, []);  // Close useEffect hook
+    return () => clearInterval(interval);
+  }, []);
 
-  const displayPrice = isAuction
+  const isSold = car.status === "sold";
+  const isReserved = car.status === "reserved";
+  const auctionStatus = getAuctionStatus(car);
+
+  const displayPrice = car.isAuction
     ? (car.currentBidKes ?? car.startingBidKes ?? car.priceKes)
     : car.priceKes;
 
@@ -276,7 +280,7 @@ function CarDetailPage() {
               {car.trim && <span className="text-brand-muted"> {car.trim}</span>}
             </h1>
 
-            {isAuction ? (
+            {car.isAuction ? (
               <div className="mt-4 mb-6 space-y-3">
                 <div
                   className={`flex items-center gap-2 ${auctionStatus.label === "Live now" ? "text-emerald-700" : auctionStatus.label === "Paused" ? "text-amber-700" : "text-slate-500"}`}
@@ -368,7 +372,7 @@ function CarDetailPage() {
                 </Link>
                 .
               </div>
-            ) : isAuction ? (
+            ) : car.isAuction ? (
               <AuctionBidForm
                 listingId={car.id}
                 currentBid={car.currentBidKes ?? car.startingBidKes ?? car.priceKes}
@@ -407,7 +411,7 @@ function CarDetailPage() {
         </aside>
       </div>
 
-      {isAuction && (
+      {car.isAuction && (
         <section className="mt-12 rounded-2xl border border-slate-200 bg-white p-8 md:p-12">
           <div className="grid gap-8 md:grid-cols-2 md:items-center">
             <div>

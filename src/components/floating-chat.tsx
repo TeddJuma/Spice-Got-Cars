@@ -224,7 +224,7 @@ export function FloatingChat() {
         ...prev,
         {
           role: "assistant",
-          content: "Sorry, something went wrong. Please try again or reach us on WhatsApp.",
+          content: "Sorry, something went wrong. Please try again or visit our Contact page for assistance.",
         },
       ]);
     } finally {

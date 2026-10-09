@@ -6,6 +6,32 @@ import { GoogleGenAI } from "@google/genai";
 
 const SITE_BASE_URL = "https://spicegotcars.co.ke";
 
+// ---- Provider configuration ----
+interface AIProvider {
+  name: string;
+  apiKey: string | undefined;
+  endpoint: string;
+  model: string;
+  format: "google" | "openai";
+}
+
+const AI_PROVIDERS: AIProvider[] = [
+  {
+    name: "Gemini",
+    apiKey: process.env.GEMINI_API_KEY,
+    endpoint: "",
+    model: "gemini-2.5-flash",
+    format: "google",
+  },
+  {
+    name: "Groq",
+    apiKey: process.env.GROQ_API_KEY,
+    endpoint: "https://api.groq.com/openai/v1/chat/completions",
+    model: "groq/compound-mini",
+    format: "openai",
+  },
+];
+
 let genAIClient: GoogleGenAI | null = null;
 function getGenAIClient(): GoogleGenAI | null {
   if (!process.env.GEMINI_API_KEY) return null;
