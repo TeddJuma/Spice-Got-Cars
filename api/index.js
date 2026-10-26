@@ -45,13 +45,19 @@ function getStaticFile(urlPathname) {
   });
 }
 
+function isPublicPage(urlPathname) {
+  return (
+    urlPathname === "/" ||
+    /^\/(?:about|auction|contact|inventory|sell|services|terms)\/?$/.test(urlPathname) ||
+    /^\/inventory\/[^/]+\/?$/.test(urlPathname)
+  );
+}
+
 export default async function (req, res) {
   try {
     const protocol = req.headers["x-forwarded-proto"] ?? "https";
     const host = req.headers["x-forwarded-host"] ?? req.headers.host ?? "localhost";
     const url = new URL(req.url, `${protocol}://${host}`);
-
-    console.error("[vercel] request:", req.method, url.pathname);
 
     const headers = new Headers();
     for (const [key, value] of Object.entries(req.headers)) {
@@ -93,8 +99,6 @@ export default async function (req, res) {
       }
     }
 
-    console.error("[vercel] proxying to SSR:", req.method, url.pathname);
-
     let response;
     try {
       response = await server.fetch(request);
@@ -104,6 +108,19 @@ export default async function (req, res) {
       res.setHeader("Content-Type", "text/plain");
       res.end("Internal Server Error");
       return;
+    }
+
+    // Public pages contain only public inventory data. A short CDN cache
+    // prevents every page view from re-running the Supabase loaders while
+    // keeping inventory and auction changes visible within a minute.
+    if (
+      req.method === "GET" &&
+      isPublicPage(url.pathname) &&
+      response.status >= 200 &&
+      response.status < 300 &&
+      !response.headers.has("set-cookie")
+    ) {
+      response.headers.set("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
     }
 
     res.statusCode = response.status;

@@ -5,8 +5,7 @@ import { z } from "zod";
 import { Search, SlidersHorizontal, X, Timer } from "lucide-react";
 import { AuctionCard } from "@/components/auction-card";
 import { cn } from "@/lib/utils";
-import { createServerClient } from "@/lib/supabase-server";
-import { fetchFilterOptions } from "@/data/listings-supabase";
+import { fetchListings, getFilterOptions } from "@/data/listings-supabase";
 import { SAMPLE_CARS } from "@/data/listings";
 
 const sortOptions = ["ending-soon", "price-asc", "price-desc", "newest"] as const;
@@ -32,81 +31,43 @@ const PAGE_SIZE = 6;
 export const Route = createFileRoute("/auction/")({
   validateSearch: zodValidator(searchSchema),
   loader: async () => {
-    const fallbackAuctions = SAMPLE_CARS.filter((c) => c.isAuction).map((c) => ({
-      id: c.id,
-      make: c.make,
-      model: c.model,
-      trim: c.trim,
-      year: c.year,
-      starting_bid_kes: c.startingBidKes,
-      current_bid_kes: c.currentBidKes,
-      price_kes: c.priceKes,
-      negotiable: c.negotiable,
-      mileage_km: c.mileageKm,
-      transmission: c.transmission,
-      fuel_type: c.fuelType,
-      engine_size: c.engineSize,
-      body_type: c.bodyType,
-      condition: c.condition,
-      photos: c.photos,
-      description: c.description,
-      status: c.status,
-      logbook_verified: true,
-      auction_ends_at: c.auctionEndsAt,
-      bid_count: c.bidCount,
-      highest_bidder: c.highestBidder,
-      location: c.location,
-      location_pin: c.locationPin,
-      auctionWindows: c.auctionWindows,
-    }));
+    const toAuctionRecord = (car: any) => ({
+      id: car.id,
+      make: car.make,
+      model: car.model,
+      trim: car.trim,
+      year: car.year,
+      starting_bid_kes: car.startingBidKes,
+      current_bid_kes: car.currentBidKes,
+      price_kes: car.priceKes,
+      negotiable: car.negotiable,
+      mileage_km: car.mileageKm,
+      transmission: car.transmission,
+      fuel_type: car.fuelType,
+      engine_size: car.engineSize,
+      body_type: car.bodyType,
+      condition: car.condition,
+      photos: car.photos,
+      description: car.description,
+      status: car.status,
+      logbook_verified: car.logbookVerified,
+      auction_ends_at: car.auctionEndsAt,
+      bid_count: car.bidCount,
+      highest_bidder: car.highestBidder,
+      location: car.location,
+      location_pin: car.locationPin,
+      auctionWindows: car.auctionWindows,
+    });
 
-    const supabase = createServerClient();
-    const filterOptions = await fetchFilterOptions();
+    const listings = await fetchListings(true, undefined, true);
+    const auctionListings = listings.filter((listing) => listing.isAuction);
+    const source =
+      auctionListings.length > 0 ? auctionListings : SAMPLE_CARS.filter((car) => car.isAuction);
 
-    if (!supabase) {
-      return { auctions: fallbackAuctions, filterOptions };
-    }
-
-    const listingsResult = await supabase
-      .from("listings")
-      .select("*")
-      .eq("is_auction", true)
-      .order("auction_ends_at", { ascending: true });
-
-    const data = listingsResult.data;
-
-    if (!data || data.length === 0) {
-      return { auctions: fallbackAuctions, filterOptions };
-    }
-
-    const withPhotos = await Promise.all(
-      data.map(async (listing: any) => {
-        const { data: photos } = await supabase
-          .from("listing_photos")
-          .select("storage_path")
-          .eq("listing_id", listing.id)
-          .order("sort_order", { ascending: true });
-
-        const { data: windows } = await supabase
-          .from("auction_windows")
-          .select("id, starts_at, ends_at")
-          .eq("listing_id", listing.id)
-          .order("starts_at", { ascending: true });
-
-        return {
-          ...listing,
-          photos: photos?.map((p: any) => p.storage_path) || [],
-          auctionWindows:
-            windows?.map((w: any) => ({
-              id: w.id,
-              startsAt: w.starts_at,
-              endsAt: w.ends_at,
-            })) || [],
-        };
-      }),
-    );
-
-    return { auctions: withPhotos, filterOptions };
+    return {
+      auctions: source.map(toAuctionRecord),
+      filterOptions: getFilterOptions(source),
+    };
   },
   errorComponent: ({ error }) => (
     <div className="mx-auto max-w-2xl px-4 py-24 text-center">

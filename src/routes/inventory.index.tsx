@@ -6,7 +6,7 @@ import { Search, SlidersHorizontal, X } from "lucide-react";
 import { type Car, type Condition, type FuelType, type Transmission } from "@/data/listings";
 import { ListingCard } from "@/components/listing-card";
 import { cn } from "@/lib/utils";
-import { fetchListings, fetchFilterOptions } from "@/data/listings-supabase";
+import { fetchListings, getFilterOptions } from "@/data/listings-supabase";
 
 const sortOptions = ["newest", "price-asc", "price-desc", "year-desc", "mileage-asc"] as const;
 type SortKey = (typeof sortOptions)[number];
@@ -29,10 +29,8 @@ const searchSchema = z.object({
 export const Route = createFileRoute("/inventory/")({
   validateSearch: zodValidator(searchSchema),
   loader: async () => {
-    const [listings, filterOptions] = await Promise.all([
-      fetchListings(false),
-      fetchFilterOptions(),
-    ]);
+    const listings = await fetchListings(false);
+    const filterOptions = getFilterOptions(listings);
     return { listings, filterOptions };
   },
   errorComponent: ({ error }) => (
@@ -111,7 +109,7 @@ function InventoryPage() {
         );
     }
     return out;
-  }, [search]);
+  }, [listings, search]);
 
   const update = (patch: Record<string, unknown>) =>
     navigate({

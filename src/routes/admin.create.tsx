@@ -85,9 +85,11 @@ function CreateListingPage() {
       const ext = file.name.split(".").pop() || "jpg";
       const path = `${user!.id}/${listingId}/${Date.now()}-${i}.${ext}`;
 
-      const { error: uploadError } = await supabase.storage
-        .from("car-photos")
-        .upload(path, file, { contentType: file.type, upsert: false });
+      const { error: uploadError } = await supabase.storage.from("car-photos").upload(path, file, {
+        contentType: file.type,
+        cacheControl: "31536000",
+        upsert: false,
+      });
 
       if (uploadError) {
         console.error("Upload error:", uploadError);

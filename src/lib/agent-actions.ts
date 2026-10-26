@@ -661,6 +661,7 @@ export const uploadAgentListingPhotos = createServerFn({ method: "POST" })
         .from("car-photos")
         .upload(path, buffer, {
           contentType: photo.type,
+          cacheControl: "31536000",
           upsert: false,
         });
 

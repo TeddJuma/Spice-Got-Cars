@@ -276,7 +276,11 @@ function EditListingPage() {
 
           const { error: uploadError } = await supabase.storage
             .from("car-photos")
-            .upload(path, file, { contentType: file.type, upsert: false });
+            .upload(path, file, {
+              contentType: file.type,
+              cacheControl: "31536000",
+              upsert: false,
+            });
 
           if (uploadError) {
             console.error("Upload error:", uploadError);

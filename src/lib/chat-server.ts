@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { createServerClient } from "./supabase-server";
+import { mapListingRow, PUBLIC_LISTING_SELECT } from "../data/listings-supabase";
 import { type Car, SAMPLE_CARS } from "../data/listings";
 import { GoogleGenAI } from "@google/genai";
 
@@ -48,51 +49,13 @@ async function fetchRecentListings(): Promise<Car[]> {
 
     const { data, error } = await supabase
       .from("listings")
-      .select("*")
+      .select(PUBLIC_LISTING_SELECT)
       .eq("status", "available")
       .order("listed_at", { ascending: false })
       .limit(10);
 
     if (error || !data || data.length === 0) return SAMPLE_CARS.slice(0, 10);
-
-    const cars: Car[] = await Promise.all(
-      data.map(async (row) => {
-        const { data: photos } = await supabase
-          .from("listing_photos")
-          .select("storage_path")
-          .eq("listing_id", row.id)
-          .order("sort_order", { ascending: true });
-
-        return {
-          id: row.id,
-          make: row.make,
-          model: row.model,
-          trim: row.trim || undefined,
-          year: row.year,
-          priceKes: row.price_kes,
-          negotiable: row.negotiable,
-          mileageKm: row.mileage_km,
-          transmission: row.transmission as Car["transmission"],
-          fuelType: row.fuel_type as Car["fuelType"],
-          engineSize: row.engine_size,
-          bodyType: row.body_type as Car["bodyType"],
-          condition: row.condition as Car["condition"],
-          photos: photos?.map((p) => p.storage_path) || [],
-          description: row.description,
-          status: row.status as Car["status"],
-          logbookVerified: row.logbook_verified,
-          listedAt: row.listed_at,
-          isAuction: row.is_auction,
-          auctionEndsAt: row.auction_ends_at,
-          startingBidKes: row.starting_bid_kes,
-          currentBidKes: row.current_bid_kes,
-          bidCount: row.bid_count,
-          highestBidder: row.highest_bidder,
-        };
-      }),
-    );
-
-    return cars;
+    return data.map(mapListingRow);
   } catch (err) {
     console.error("Failed to fetch listings for chat:", err);
     return [];

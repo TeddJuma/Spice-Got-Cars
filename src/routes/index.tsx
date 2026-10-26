@@ -6,8 +6,8 @@ import { fetchListings } from "@/data/listings-supabase";
 
 export const Route = createFileRoute("/")({
   loader: async () => {
-    const data = await fetchListings();
-    return { featured: data.slice(0, 6) };
+    const featured = await fetchListings(true, 6);
+    return { featured };
   },
   component: Index,
 });

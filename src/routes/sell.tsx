@@ -95,9 +95,11 @@ function SellPage() {
       const ext = file.name.split(".").pop() || "jpg";
       const path = `submissions/${submissionId}/${Date.now()}-${i}.${ext}`;
 
-      const { error: uploadError } = await supabase.storage
-        .from("car-photos")
-        .upload(path, file, { contentType: file.type, upsert: false });
+      const { error: uploadError } = await supabase.storage.from("car-photos").upload(path, file, {
+        contentType: file.type,
+        cacheControl: "31536000",
+        upsert: false,
+      });
 
       if (uploadError) {
         console.error("Photo upload failed:", uploadError);
