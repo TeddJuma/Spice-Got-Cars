@@ -1,6 +1,5 @@
 {
-  "installCommand": "npm install --force",
-  "buildCommand": "npm run build",
-  "outputDirectory": "dist/client",
-  "rewrites": [{ "source": "/(.*)", "destination": "/api/index.js" }]
+  "installCommand": "npm install --prefix offline-status-page --force",
+  "buildCommand": "npm run build --prefix offline-status-page",
+  "outputDirectory": "offline-status-page/dist"
 }
