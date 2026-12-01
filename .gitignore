@@ -39,3 +39,4 @@ dist-ssr
 # npm
 .npmrc
 package-lock.json
+!offline-status-page/package-lock.json
